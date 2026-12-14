@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FDFBF7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="APEX GYM">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="">
+    <link id="manifest-link" rel="manifest" href="">
+    <title>APEX GYM — Training, Quests, Ernährung & Audio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cream: { 50: '#FDFBF7', 100: '#F8F4EC', 200: '#EFE9DC', 300: '#E2D9C8' },
+                        slateink: { 950: '#14171A', 900: '#1C2024', 700: '#3A414A', 500: '#646E7A', 400: '#8A94A0' },
+                        coral: { 500: '#E85D3F', 600: '#CC4A2E', 50: '#FDF0EC' },
+                        ochre: { 400: '#F4A261', 500: '#E78C45', 50: '#FEF5EC' },
+                        sage: { 500: '#2A9D8F', 600: '#217E73', 50: '#EAF6F4', 100: '#D2ECE8' },
+                        indigojoy: { 500: '#5B5FEF', 600: '#464AD8', 50: '#EEF0FE', 100: '#DCE0FD' }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #14171A;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        html.dark-mode body { background-color: #0F1215; color: #F3F5F8; }
+        html.dark-mode .bg-white { background-color: #171B20 !important; color: #F3F5F8 !important; }
+        html.dark-mode .bg-cream-50, html.dark-mode .bg-cream-100 { background-color: #12161A !important; }
+        html.dark-mode .bg-cream-200 { background-color: #1F252C !important; }
+        html.dark-mode .border-cream-200, html.dark-mode .border-cream-300, html.dark-mode .border-cream-300\/80 { border-color: #2A313A !important; }
+        html.dark-mode .text-slateink-950, html.dark-mode .text-slateink-900 { color: #F5F7FA !important; }
+        html.dark-mode .text-slateink-700, html.dark-mode .text-slateink-600 { color: #C2C9D2 !important; }
+        html.dark-mode .text-slateink-500, html.dark-mode .text-slateink-400 { color: #96A0AC !important; }
+        html.dark-mode input, html.dark-mode select { background-color: #1E242B !important; color: #F5F7FA !important; border-color: #323A45 !important; }
+    </style>
+</head>
+<body class="min-h-screen bg-cream-50 text-slateink-950 selection:bg-coral-500/20">
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+    <div class="max-w-md mx-auto min-h-screen flex flex-col bg-cream-50 relative pb-24 shadow-xl border-x border-cream-200/80">
+        <!-- Header -->
+        <header class="sticky top-0 z-30 bg-cream-50/95 backdrop-blur-md px-4 pt-3.5 pb-3 border-b border-cream-200/80 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-2xl bg-slateink-950 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="dumbbell" class="w-4 h-4 text-ochre-400"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="font-display text-sm font-extrabold tracking-tight truncate">APEX GYM</div>
+                    <div id="header-level-label" class="text-[10px] font-mono font-bold text-indigojoy-600 truncate">AR 1 • Reisender</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="toggleTimerDrawer(true)" class="px-2.5 py-1.5 rounded-xl bg-white border border-cream-300/80 flex items-center gap-1.5 text-xs font-mono font-bold text-slateink-900">
+                    <i data-lucide="timer" class="w-3.5 h-3.5 text-coral-500"></i>
+                    <span id="header-timer-text">01:30</span>
+                </button>
+                <div class="px-2.5 py-1.5 rounded-xl bg-ochre-50 border border-ochre-400/30 flex items-center gap-1 text-xs font-mono font-extrabold text-ochre-500">
+                    <i data-lucide="flame" class="w-3.5 h-3.5 fill-ochre-400"></i>
+                    <span id="header-streak-count">1</span>
+                </div>
+                <button type="button" onclick="toggleDarkMode()" aria-label="Dark Mode" class="w-8 h-8 rounded-xl bg-white border border-cream-300/80 flex items-center justify-center text-slateink-700 hover:bg-cream-100">
+                    <i id="dark-mode-icon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- TAB 1: START & QUESTS -->
+        <section id="tab-home" class="tab-content px-4 pt-4 space-y-4">
+            <div class="p-4 rounded-3xl bg-white border border-cream-300/80 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-slateink-700">Wochenziel Training</span>
+                    <span class="font-mono font-extrabold text-slateink-950"><span id="weekly-done">0</span> / <span id="weekly-target">3</span> (<span id="weekly-percent">0%</span>)</span>
+                </div>
+                <div class="w-full h-2.5 bg-cream-200 rounded-full overflow-hidden">
+                    <div id="weekly-progress-bar" class="h-full bg-sage-500 rounded-full transition-all duration-300" style="width:0%"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="switchTab('training')" class="p-4 rounded-3xl bg-slateink-950 text-white text-left space-y-2 hover:bg-slateink-900 transition">
+                    <div class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
+                        <i data-lucide="play" class="w-4 h-4 text-ochre-400 fill-ochre-400"></i>
+                    </div>
+                    <div>
+                        <div class="font-display text-xs font-extrabold">Workout starten</div>
+                        <div class="text-[10px] text-white/70">Pläne & Sätze tracken</div>
+                    </div>
+                </button>
+                <button type="button" onclick="openFlappyGameModal()" class="p-4 rounded-3xl bg-white border border-cream-300/80 text-left space-y-2 hover:bg-cream-100 transition">
+                    <div class="w-8 h-8 rounded-xl bg-coral-50 text-coral-500 flex items-center justify-center">
+                        <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="font-display text-xs font-extrabold text-slateink-950">Flappy Dumbbell</div>
+                        <div class="text-[10px] text-slateink-500">Rekord: <span id="home-flappy-best" class="font-mono font-bold">0</span></div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Genshin-inspiriertes Quest-System -->
+            <div class="p-4 rounded-3xl bg-white border border-cream-300/80 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-indigojoy-600">Abenteuer-Gilde • AR <span id="home-ar-badge">1</span></span>
+                        <h3 class="font-display text-sm font-extrabold text-slateink-950 flex items-center gap-1.5 mt-0.5">
+                            <i data-lucide="compass" class="w-4 h-4 text-ochre-500"></i> Kommissionen & Quests
+                        </h3>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="px-2.5 py-1 rounded-full bg-indigojoy-50 border border-indigojoy-500/25 font-mono text-[11px] font-extrabold text-indigojoy-600">
+                            ✦ <span id="primogems-count">160</span>
+                        </span>
+                        <button type="button" onclick="switchTab('rewards')" class="text-[11px] font-bold text-slateink-500 hover:text-slateink-950">Rang →</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-cream-100 border border-cream-200">
+                    <button type="button" id="quest-tab-daily" onclick="switchQuestCategory('daily')" class="py-1.5 rounded-xl text-[11px] font-extrabold bg-white text-slateink-950 shadow-2xs transition">
+                        Kommissionen (<span id="daily-comm-count">0</span>/4)
+                    </button>
+                    <button type="button" id="quest-tab-archon" onclick="switchQuestCategory('archon')" class="py-1.5 rounded-xl text-[11px] font-extrabold text-slateink-500 transition">
+                        Archon-Quests
+                    </button>
+                </div>
+
+                <div id="daily-quests-list" class="space-y-2"></div>
+
+                <div class="p-3 rounded-2xl bg-gradient-to-r from-indigojoy-50 to-ochre-50 border border-indigojoy-500/25 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-extrabold text-slateink-950">Gilden-Kommissionsbonus (4/4)</div>
+                        <div class="text-[10px] text-slateink-500">+150 AR-EP & +60 ✦ Kraft-Kristalle</div>
+                    </div>
+                    <button type="button" id="claim-guild-chest-btn" onclick="claimGuildBonusChest()" class="px-3 py-1.5 rounded-xl bg-slateink-950 text-white text-[10px] font-extrabold shrink-0 disabled:opacity-40">
+                        Truhe öffnen
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: TRAINING -->
+        <section id="tab-training" class="tab-content hidden px-4 pt-4 space-y-4">
+            <div id="workout-launcher" class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display text-base font-extrabold">Trainingspläne</h2>
+                    <button type="button" onclick="openExerciseLibraryModal()" class="px-3 py-1.5 rounded-xl bg-indigojoy-50 text-indigojoy-600 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Übungen
+                    </button>
+                </div>
+                <div id="workout-templates-list" class="space-y-2.5"></div>
+            </div>
+
+            <div id="active-workout-view" class="hidden space-y-3">
+                <div class="p-4 rounded-3xl bg-slateink-950 text-white flex items-center justify-between gap-2">
+                    <div>
+                        <div id="active-workout-title" class="font-display text-sm font-extrabold">Workout</div>
+                        <div class="text-[11px] font-mono text-white/70">Zeit: <span id="workout-duration-display">00:00</span> • Sätze: <span id="active-sets-counter">0/0</span></div>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="cancelActiveWorkout()" class="px-2.5 py-1.5 rounded-xl bg-white/10 text-xs font-bold">Abbruch</button>
+                        <button type="button" onclick="finishActiveWorkout()" class="px-3 py-1.5 rounded-xl bg-sage-500 text-white text-xs font-extrabold">Fertig</button>
+                    </div>
+                </div>
+                <div id="active-exercises-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: ERNÄHRUNG -->
+        <section id="tab-nutrition" class="tab-content hidden px-4 pt-4 space-y-4">
+            <div class="p-4 rounded-3xl bg-white border border-cream-300/80 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slateink-700">Heute geloggt</span>
+                    <span class="font-mono text-sm font-extrabold text-slateink-950"><span id="nutri-kcal-consumed">0</span> / 2.400 kcal</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="p-2 rounded-2xl bg-cream-100">
+                        <div class="text-[10px] text-slateink-500">Protein</div>
+                        <div id="nutri-protein-val" class="font-mono text-xs font-extrabold text-coral-600">0g</div>
+                    </div>
+                    <div class="p-2 rounded-2xl bg-cream-100">
+                        <div class="text-[10px] text-slateink-500">Kohlenh.</div>
+                        <div id="nutri-carbs-val" class="font-mono text-xs font-extrabold text-indigojoy-600">0g</div>
+                    </div>
+                    <div class="p-2 rounded-2xl bg-cream-100">
+                        <div class="text-[10px] text-slateink-500">Ballastst.</div>
+                        <div id="nutri-fiber-val" class="font-mono text-xs font-extrabold text-sage-600">0g</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-3xl bg-white border border-cream-300/80 space-y-2.5">
+                <h3 class="font-display text-xs font-extrabold">Schnell-Mahlzeit eintragen</h3>
+                <input type="text" id="food-quick-name" placeholder="z.B. Haferflocken + Whey" class="w-full bg-cream-100 border border-cream-300 rounded-xl px-3 py-2 text-xs font-semibold">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" id="food-quick-kcal" placeholder="Kalorien (kcal)" class="bg-cream-100 border border-cream-300 rounded-xl px-3 py-2 text-xs font-mono font-bold">
+                    <input type="number" id="food-quick-protein" placeholder="Protein (g)" class="bg-cream-100 border border-cream-300 rounded-xl px-3 py-2 text-xs font-mono font-bold">
+                </div>
+                <button type="button" onclick="addQuickFoodEntry()" class="w-full py-2.5 rounded-2xl bg-slateink-950 text-white text-xs font-extrabold">+ Mahlzeit speichern</button>
+            </div>
+
+            <div id="food-diary-list" class="space-y-2"></div>
+        </section>
+
+        <!-- TAB 4: MUSIK (SPOTIFY, APPLE MUSIC & MP3) -->
+        <section id="tab-audio" class="tab-content hidden px-4 pt-4 space-y-4">
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-cream-200/70 border border-cream-300/80">
+                <button type="button" id="btn-mode-spotify" onclick="switchAudioMode('spotify')" class="py-2 rounded-xl text-[11px] font-bold bg-white text-slateink-950 shadow-2xs transition">Spotify</button>
+                <button type="button" id="btn-mode-apple" onclick="switchAudioMode('apple')" class="py-2 rounded-xl text-[11px] font-bold text-slateink-500 hover:text-slateink-900 transition">Apple Music</button>
+                <button type="button" id="btn-mode-local" onclick="switchAudioMode('local')" class="py-2 rounded-xl text-[11px] font-bold text-slateink-500 hover:text-slateink-900 transition">MP3 / Audio</button>
+            </div>
+
+            <div id="panel-audio-spotify" class="p-4 rounded-3xl bg-white border border-cream-300/80 space-y-3">
+                <div class="flex gap-1.5">
+                    <input type="text" id="spotify-url-input" placeholder="Spotify Playlist-Link einfügen..." class="flex-1 bg-cream-100 border border-cream-300 rounded-xl px-3 py-2 text-xs font-semibold">
+                    <button type="button" onclick="loadCustomSpotifyInput()" class="px-3 py-2 rounded-xl bg-slateink-950 text-white text-xs font-extrabold shrink-0">Laden</button>
+                </div>
+                <iframe id="spotify-iframe" class="w-full h-44 rounded-2xl border border-cream-200" src="https://open.spotify.com/embed/playlist/37i9dQZF1DX76Wlfdnj7AP?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </div>
+
+            <div id="panel-audio-apple" class="hidden p-4 rounded-3xl bg-white border border-cream-300/80 space-y-3">
+                <div class="flex gap-1.5">
+                    <input type="text" id="apple-music-url-input" placeholder="Apple Music Link (music.apple.com/...) einfügen..." class="flex-1 bg-cream-100 border border-cream-300 rounded-xl px-3 py-2 text-xs font-semibold">
+                    <button type="button" onclick="loadCustomAppleMusicInput()" class="px-3 py-2 rounded-xl bg-slateink-950 text-white text-xs font-extrabold shrink-0">Laden</button>
+                </div>
+                <iframe id="apple-music-iframe" class="w-full h-44 rounded-2xl border border-cream-200" src="https://embed.music.apple.com/de/playlist/pure-workout/pl.72c56e83559946be97c66770a0f98290" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" loading="lazy"></iframe>
+            </div>
+
+            <div id="panel-audio-local" class="hidden p-5 rounded-3xl bg-white border border-cream-300/80 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-indigojoy-600">Lokaler Audio-Player</span>
+                        <h3 id="player-track-title" class="font-display text-sm font-extrabold text-slateink-950 truncate">Keine MP3 ausgewählt</h3>
+                        <p id="player-track-subtitle" class="text-xs text-slateink-500 truncate">Lade eigene MP3-Dateien hoch</p>
+                    </div>
+                    <button type="button" onclick="togglePlayAudio()" class="w-11 h-11 rounded-full bg-slateink-950 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="play" class="w-4 h-4 fill-white"></i>
+                    </button>
+                </div>
+                <div class="flex justify-end">
+                    <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-slateink-950 text-white text-[11px] font-bold flex items-center gap-1">
+                        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> MP3 hochladen
+                        <input type="file" accept="audio/*" multiple class="hidden" onchange="handleAudioUpload(event)">
+                    </label>
+                </div>
+                <div id="mp3-playlist-container" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+        </section>
+
+        <!-- TAB 5: RANG & BELOHNUNGEN -->
+        <section id="tab-rewards" class="tab-content hidden px-4 pt-4 space-y-4">
+            <div class="p-4 rounded-3xl bg-white border border-cream-300/80 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase text-indigojoy-600">Fortschritt</div>
+                        <h2 id="rewards-rank-title" class="font-display text-base font-extrabold">Abenteuer-Rang 1 • Reisender</h2>
+                    </div>
+                    <div class="font-mono text-xs font-extrabold text-slateink-950"><span id="rewards-xp-current">120</span> / 500 EP</div>
+                </div>
+                <div class="w-full h-2.5 bg-cream-200 rounded-full overflow-hidden">
+                    <div id="rewards-xp-bar" class="h-full bg-indigojoy-500 rounded-full transition-all duration-300" style="width:24%"></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-3 rounded-2xl bg-white border border-cream-300/80">
+                    <div class="text-[10px] text-slateink-500">Workouts</div>
+                    <div id="stat-workouts" class="font-mono text-sm font-extrabold">0</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white border border-cream-300/80">
+                    <div class="text-[10px] text-slateink-500">Volumen</div>
+                    <div id="stat-volume" class="font-mono text-sm font-extrabold">0 kg</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white border border-cream-300/80">
+                    <div class="text-[10px] text-slateink-500">Kristalle</div>
+                    <div id="stat-gems" class="font-mono text-sm font-extrabold text-indigojoy-600">160 ✦</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Untere Navigation -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-cream-200 px-2 py-1.5 grid grid-cols-5 gap-1 z-30">
+            <button type="button" id="nav-home" onclick="switchTab('home')" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slateink-950 bg-cream-200/80">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                <span class="text-[10px] font-bold">Start</span>
+            </button>
+            <button type="button" id="nav-training" onclick="switchTab('training')" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slateink-400">
+                <i data-lucide="dumbbell" class="w-4 h-4"></i>
+                <span class="text-[10px] font-bold">Training</span>
+            </button>
+            <button type="button" id="nav-nutrition" onclick="switchTab('nutrition')" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slateink-400">
+                <i data-lucide="utensils" class="w-4 h-4"></i>
+                <span class="text-[10px] font-bold">Essen</span>
+            </button>
+            <button type="button" id="nav-audio" onclick="switchTab('audio')" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slateink-400">
+                <i data-lucide="music" class="w-4 h-4"></i>
+                <span class="text-[10px] font-bold">Musik</span>
+            </button>
+            <button type="button" id="nav-rewards" onclick="switchTab('rewards')" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slateink-400">
+                <i data-lucide="award" class="w-4 h-4"></i>
+                <span class="text-[10px] font-bold">Rang</span>
+            </button>
+        </nav>
+
+        <!-- Pausen-Timer Drawer -->
+        <div id="timer-drawer" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+            <div class="w-full max-w-md bg-white rounded-t-3xl p-5 space-y-4 border-t border-cream-300">
+                <div class="flex items-center justify-between">
+                    <span class="font-display text-sm font-extrabold">Satzpausen-Timer</span>
+                    <button type="button" onclick="toggleTimerDrawer(false)" class="px-2.5 py-1 rounded-xl bg-cream-100 text-xs font-bold">Schließen</button>
+                </div>
+                <div id="drawer-timer-display" class="text-center font-mono text-4xl font-extrabold py-2">01:30</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="startRestTimer(60)" class="py-2 rounded-xl bg-cream-100 text-xs font-bold">60s</button>
+                    <button type="button" onclick="startRestTimer(90)" class="py-2 rounded-xl bg-cream-100 text-xs font-bold">90s</button>
+                    <button type="button" onclick="startRestTimer(120)" class="py-2 rounded-xl bg-cream-100 text-xs font-bold">120s</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flappy Dumbbell Modal mit feineren Sprüngen -->
+        <div id="flappy-game-modal" class="hidden fixed inset-0 z-[70] bg-black/65 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-white rounded-3xl p-4 space-y-3 border border-cream-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="font-display text-sm font-extrabold">Flappy Dumbbell</h3>
+                        <p class="text-[11px] text-slateink-500">Tippen / Leertaste für kleine Sprünge</p>
+                    </div>
+                    <button type="button" onclick="closeFlappyGameModal()" class="px-2.5 py-1 rounded-xl bg-cream-100 text-xs font-bold">Schließen</button>
+                </div>
+                <div class="relative rounded-2xl overflow-hidden border border-cream-300 bg-sky-100">
+                    <canvas id="flappy-canvas" width="320" height="300" onclick="flapDumbbell()" class="w-full block cursor-pointer"></canvas>
+                    <div id="flappy-overlay-msg" onclick="flapDumbbell()" class="absolute inset-0 flex flex-col items-center justify-center bg-black/25 text-white text-center p-4 cursor-pointer">
+                        <div class="font-display text-sm font-extrabold">Bereit?</div>
+                        <div class="text-xs mt-1">Tippe zum Starten</div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-xs font-mono font-bold px-1">
+                    <span>Punkte: <span id="flappy-score">0</span></span>
+                    <span>Rekord: <span id="flappy-best">0</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Übungskatalog Modal -->
+        <div id="exercise-library-modal" class="hidden fixed inset-0 z-[70] bg-black/60 flex items-end justify-center">
+            <div class="w-full max-w-md bg-white rounded-t-3xl p-5 space-y-3 max-h-[82vh] overflow-y-auto">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-display text-sm font-extrabold">Übungskatalog</h3>
+                    <button type="button" onclick="closeExerciseLibraryModal()" class="px-2.5 py-1 rounded-xl bg-cream-100 text-xs font-bold">Schließen</button>
+                </div>
+                <div id="ex-lib-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'apex_gym_complete_state_v1';
+
+        const DEFAULT_TEMPLATES = [
+            {
+                id: 'tpl-push',
+                name: 'Push Day (Brust, Schultern, Trizeps)',
+                exercises: [
+                    { name: 'Bankdrücken (Langhantel)', sets: [{ weight: 60, reps: 8, done: false }, { weight: 60, reps: 8, done: false }] },
+                    { name: 'Schulterdrücken (Kurzhantel)', sets: [{ weight: 20, reps: 10, done: false }, { weight: 20, reps: 10, done: false }] }
+                ]
+            },
+            {
+                id: 'tpl-pull',
+                name: 'Pull Day (Rücken, Bizeps)',
+                exercises: [
+                    { name: 'Latzug zur Brust', sets: [{ weight: 55, reps: 10, done: false }, { weight: 55, reps: 10, done: false }] },
+                    { name: 'LH-Rudern vorgebeugt', sets: [{ weight: 50, reps: 10, done: false }, { weight: 50, reps: 10, done: false }] }
+                ]
+            }
+        ];
+
+        const EXERCISE_LIBRARY = [
+            { id: 'ex-bench', name: 'Bankdrücken', muscle: 'Brust', tip: 'Schulterblätter fest zusammenziehen.' },
+            { id: 'ex-squat', name: 'Kniebeugen', muscle: 'Beine', tip: 'Knie folgen der Fußspitzenlinie.' },
+            { id: 'ex-row', name: 'Kurzhantel-Rudern', muscle: 'Rücken', tip: 'Ellbogen eng am Körper führen.' }
+        ];
+
+        const DAILY_QUESTS_DEFINITIONS = [
+            { id: 'q_food', chapter: 'Versorgung', stars: 4, title: '1 Mahlzeit loggen', desc: 'Trage heute eine Mahlzeit ein.', xp: 50, gems: 20, targetTab: 'nutrition', check: st => (st.foodDiary || []).length >= 1 },
+            { id: 'q_protein', chapter: 'Alchemie', stars: 4, title: '30g+ Protein heute', desc: 'Erreiche mindestens 30g Protein.', xp: 60, gems: 20, targetTab: 'nutrition', check: st => (st.foodDiary || []).reduce((s, i) => s + Number(i.protein || 0), 0) >= 30 },
+            { id: 'q_workout', chapter: 'Arena', stars: 5, title: '1 Workout abschließen', desc: 'Beende heute ein Training.', xp: 100, gems: 30, targetTab: 'training', check: st => (st.totalWorkouts || 0) >= 1 },
+            { id: 'q_arcade', chapter: 'Pausen-Hof', stars: 4, title: '3 Punkte in Flappy Dumbbell', desc: 'Schaffe mindestens 3 Punkte.', xp: 50, gems: 20, targetTab: 'arcade', check: st => (st.flappyHighScore || 0) >= 3 }
+        ];
+
+        const ARCHON_QUESTS_DEFINITIONS = [
+            { id: 'aq_1', chapter: 'Kapitel I', stars: 5, title: 'Der Weg des Eisen-Reisenden', desc: 'Bewege insgesamt 1.000 kg Volumen.', xp: 250, gems: 100, targetTab: 'training', check: st => (st.totalVolume || 0) >= 1000, progressText: st => `${Math.min(1000, st.totalVolume || 0)} / 1.000 kg` },
+            { id: 'aq_2', chapter: 'Kapitel II', stars: 5, title: 'Bund der Beständigkeit', desc: 'Erreiche eine 3er Streak.', xp: 300, gems: 120, targetTab: 'training', check: st => (st.streak || 0) >= 3, progressText: st => `${Math.min(3, st.streak || 0)} / 3 Streak` }
+        ];
+
+        function getDefaultState() {
+            return {
+                darkMode: false,
+                xp: 120,
+                primogems: 160,
+                streak: 1,
+                weeklyGoal: 3,
+                totalWorkouts: 0,
+                totalVolume: 0,
+                flappyHighScore: 0,
+                claimedQuests: [],
+                guildChestClaimedDate: '',
+                history: [],
+                foodDiary: []
+            };
+        }
+
+        let appState = getDefaultState();
+        let activeQuestTab = 'daily';
+        let activeWorkout = null;
+        let workoutSeconds = 0;
+        let workoutTimerInterval = null;
+        let restSeconds = 90;
+        let restInterval = null;
+
+        let playlist = [];
+        let currentTrackIndex = -1;
+        let isPlayingAudio = false;
+        const audioEl = new Audio();
+
+        let flappyAnimId = null;
+        let flappyState = { mode: 'ready', score: 0, birdY: 140, birdVy: 0, pipes: [], frame: 0 };
+
+        function setupMobileAppManifestAndIcon() {
+            try {
+                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" rx="40" fill="#14171A"/><circle cx="90" cy="90" r="62" fill="#E85D3F" opacity="0.18"/><rect x="34" y="82" width="112" height="16" rx="8" fill="#F4A261"/><rect x="44" y="54" width="18" height="72" rx="7" fill="#FFFFFF"/><rect x="118" y="54" width="18" height="72" rx="7" fill="#FFFFFF"/><rect x="28" y="64" width="12" height="52" rx="5" fill="#E85D3F"/><rect x="140" y="64" width="12" height="52" rx="5" fill="#E85D3F"/></svg>`;
+                const iconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
+                const touchIcon = document.getElementById('apple-touch-icon-link');
+                if (touchIcon) touchIcon.href = iconUrl;
+
+                const manifestObj = {
+                    name: 'APEX GYM',
+                    short_name: 'APEX GYM',
+                    start_url: './',
+                    display: 'standalone',
+                    background_color: '#FDFBF7',
+                    theme_color: '#14171A',
+                    icons: [{ src: iconUrl, sizes: '180x180', type: 'image/svg+xml', purpose: 'any maskable' }]
+                };
+                const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestLink = document.getElementById('manifest-link');
+                if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+            } catch (e) {}
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? { ...getDefaultState(), ...JSON.parse(raw) } : getDefaultState();
+            } catch (e) {
+                return getDefaultState();
+            }
+        }
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+            updateAllUI();
+        }
+
+        function showToast(message, type = 'info') {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
+            const d = document.createElement('div');
+            const border = type === 'success' ? 'border-sage-500' : type === 'warning' ? 'border-ochre-400' : 'border-cream-300/40';
+            d.className = `px-4 py-2.5 rounded-2xl bg-slateink-950 text-white border ${border} text-xs font-bold shadow-lg pointer-events-auto`;
+            d.textContent = message;
+            c.appendChild(d);
+            setTimeout(() => d.remove(), 2400);
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-slateink-950', 'bg-cream-200/80');
+                btn.classList.add('text-slateink-400');
+            });
+            const active = document.getElementById(`nav-${tab}`);
+            if (active) {
+                active.classList.remove('text-slateink-400');
+                active.classList.add('text-slateink-950', 'bg-cream-200/80');
+            }
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        }
+
+        function toggleDarkMode() {
+            appState.darkMode = !appState.darkMode;
+            document.documentElement.classList.toggle('dark-mode', Boolean(appState.darkMode));
+            saveState();
+        }
+
+        // Timer
+        function toggleTimerDrawer(show) {
+            document.getElementById('timer-drawer')?.classList.toggle('hidden', !show);
+        }
+
+        function startRestTimer(sec) {
+            clearInterval(restInterval);
+            restSeconds = Number(sec) || 90;
+            updateTimerUI();
+            restInterval = setInterval(() => {
+                restSeconds = Math.max(0, restSeconds - 1);
+                updateTimerUI();
+                if (restSeconds <= 0) {
+                    clearInterval(restInterval);
+                    showToast('Pause beendet!', 'success');
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const m = String(Math.floor(restSeconds / 60)).padStart(2, '0');
+            const s = String(restSeconds % 60).padStart(2, '0');
+            const txt = `${m}:${s}`;
+            const h = document.getElementById('header-timer-text');
+            const d = document.getElementById('drawer-timer-display');
+            if (h) h.textContent = txt;
+            if (d) d.textContent = txt;
+        }
+
+        // Quests (Genshin Impact inspiriert)
+        function switchQuestCategory(cat) {
+            activeQuestTab = cat;
+            const bD = document.getElementById('quest-tab-daily');
+            const bA = document.getElementById('quest-tab-archon');
+            const activeCls = 'py-1.5 rounded-xl text-[11px] font-extrabold bg-white text-slateink-950 shadow-2xs transition';
+            const idleCls = 'py-1.5 rounded-xl text-[11px] font-extrabold text-slateink-500 transition';
+            if (bD) bD.className = cat === 'daily' ? activeCls : idleCls;
+            if (bA) bA.className = cat === 'archon' ? activeCls : idleCls;
+            renderQuests();
+        }
+
+        function handleQuestAction(tab) {
+            if (tab === 'arcade') return openFlappyGameModal();
+            if (tab) switchTab(tab);
+        }
+
+        function claimQuestReward(id, xp, gems) {
+            if (!appState.claimedQuests.includes(id)) {
+                appState.claimedQuests.push(id);
+                appState.xp += xp;
+                appState.primogems += gems;
+                saveState();
+                if (typeof confetti === 'function') confetti({ particleCount: 45, spread: 55, origin: { y: 0.7 } });
+                showToast(`+${xp} AR-EP & +${gems} ✦ erhalten!`, 'success');
+            }
+        }
+
+        function claimGuildBonusChest() {
+            const today = new Date().toISOString().slice(0, 10);
+            const doneCount = DAILY_QUESTS_DEFINITIONS.filter(q => q.check(appState)).length;
+            if (doneCount < 4) return showToast(`Noch ${4 - doneCount} Kommission(en) offen.`, 'warning');
+            if (appState.guildChestClaimedDate === today) return showToast('Truhe heute bereits geöffnet!', 'info');
+            appState.guildChestClaimedDate = today;
+            appState.xp += 150;
+            appState.primogems += 60;
+            saveState();
+            if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 70, origin: { y: 0.65 } });
+            showToast('Gilden-Truhe geöffnet: +150 AR-EP & +60 ✦!', 'success');
+        }
+
+        function renderQuests() {
+            const listEl = document.getElementById('daily-quests-list');
+            const doneCount = DAILY_QUESTS_DEFINITIONS.filter(q => q.check(appState)).length;
+            const cEl = document.getElementById('daily-comm-count');
+            if (cEl) cEl.textContent = doneCount;
+
+            const today = new Date().toISOString().slice(0, 10);
+            const chestBtn = document.getElementById('claim-guild-chest-btn');
+            if (chestBtn) {
+                const claimedToday = appState.guildChestClaimedDate === today;
+                chestBtn.disabled = doneCount < 4 || claimedToday;
+                chestBtn.textContent = claimedToday ? 'Geöffnet ✓' : doneCount >= 4 ? 'Truhe öffnen!' : `${doneCount}/4 offen`;
+            }
+
+            if (!listEl) return;
+            const items = activeQuestTab === 'archon' ? ARCHON_QUESTS_DEFINITIONS : DAILY_QUESTS_DEFINITIONS;
+            listEl.innerHTML = items.map(q => {
+                const done = Boolean(q.check(appState));
+                const claimed = appState.claimedQuests.includes(q.id);
+                const sub = q.progressText ? q.progressText(appState) : q.desc;
+                return `<div class="p-3 rounded-2xl bg-cream-100 border border-cream-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[9px] font-extrabold uppercase text-indigojoy-600">${q.chapter} • ${'★'.repeat(q.stars)}</div>
+                        <div class="text-xs font-extrabold text-slateink-950 truncate">${q.title}</div>
+                        <div class="text-[10px] text-slateink-500 truncate">${sub}</div>
+                        <div class="text-[10px] font-mono font-bold text-sage-600 mt-0.5">+${q.xp} AR-EP • +${q.gems} ✦</div>
+                    </div>
+                    ${claimed
+                        ? `<span class="px-2.5 py-1.5 rounded-xl bg-sage-100 text-sage-600 text-[10px] font-extrabold shrink-0">Erledigt</span>`
+                        : done
+                            ? `<button type="button" onclick="claimQuestReward('${q.id}', ${q.xp}, ${q.gems})" class="px-3 py-1.5 rounded-xl bg-ochre-400 text-slateink-950 text-[10px] font-extrabold shrink-0">Abholen</button>`
+                            : `<button type="button" onclick="handleQuestAction('${q.targetTab}')" class="px-2.5 py-1.5 rounded-xl bg-white border border-cream-300 text-slateink-700 text-[10px] font-bold shrink-0">Start →</button>`}
+                </div>`;
+            }).join('');
+        }
+
+        // Training
+        function renderWorkoutTemplates() {
+            const el = document.getElementById('workout-templates-list');
+            if (!el) return;
+            el.innerHTML = DEFAULT_TEMPLATES.map(t => `
+                <div class="p-4 rounded-3xl bg-white border border-cream-300/80 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-display text-xs font-extrabold">${escapeHtml(t.name)}</div>
+                        <div class="text-[10px] text-slateink-500">${t.exercises.length} Übungen</div>
+                    </div>
+                    <button type="button" onclick="startWorkout('${t.id}')" class="px-3.5 py-2 rounded-xl bg-slateink-950 text-white text-xs font-extrabold">Start</button>
+                </div>
+            `).join('');
+        }
+
+        function startWorkout(id) {
+            const tpl = DEFAULT_TEMPLATES.find(t => t.id === id);
+            if (!tpl) return;
+            activeWorkout = JSON.parse(JSON.stringify(tpl));
+            workoutSeconds = 0;
+            document.getElementById('workout-launcher')?.classList.add('hidden');
+            document.getElementById('active-workout-view')?.classList.remove('hidden');
+            document.getElementById('active-workout-title').textContent = activeWorkout.name;
+            clearInterval(workoutTimerInterval);
+            workoutTimerInterval = setInterval(() => {
+                workoutSeconds++;
+                const m = String(Math.floor(workoutSeconds / 60)).padStart(2, '0');
+                const s = String(workoutSeconds % 60).padStart(2, '0');
+                const el = document.getElementById('workout-duration-display');
+                if (el) el.textContent = `${m}:${s}`;
+            }, 1000);
+            renderActiveWorkout();
+        }
+
+        function renderActiveWorkout() {
+            const el = document.getElementById('active-exercises-list');
+            if (!el || !activeWorkout) return;
+            let total = 0, done = 0;
+            el.innerHTML = activeWorkout.exercises.map((ex, eIdx) => `
+                <div class="p-3.5 rounded-3xl bg-white border border-cream-300/80 space-y-2">
+                    <div class="text-xs font-extrabold">${escapeHtml(ex.name)}</div>
+                    ${ex.sets.map((s, sIdx) => {
+                        total++;
+                        if (s.done) done++;
+                        return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-cream-100 text-xs font-mono">
+                            <span>#${sIdx + 1}</span>
+                            <span>${s.weight} kg × ${s.reps}</span>
+                            <button type="button" onclick="toggleSet(${eIdx}, ${sIdx})" class="px-2.5 py-1 rounded-lg font-extrabold ${s.done ? 'bg-sage-500 text-white' : 'bg-white border border-cream-300'}">${s.done ? '✓' : 'OK'}</button>
+                        </div>`;
+                    }).join('')}
+                </div>
+            `).join('');
+            const c = document.getElementById('active-sets-counter');
+            if (c) c.textContent = `${done}/${total}`;
+        }
+
+        function toggleSet(eIdx, sIdx) {
+            const st = activeWorkout?.exercises?.[eIdx]?.sets?.[sIdx];
+            if (!st) return;
+            st.done = !st.done;
+            renderActiveWorkout();
+        }
+
+        function finishActiveWorkout() {
+            if (!activeWorkout) return;
+            let vol = 0;
+            activeWorkout.exercises.forEach(ex => ex.sets.forEach(s => { if (s.done) vol += s.weight * s.reps; }));
+            appState.totalWorkouts += 1;
+            appState.totalVolume += Math.round(vol);
+            appState.xp += 120;
+            appState.primogems += 40;
+            appState.history.unshift({ name: activeWorkout.name, volume: Math.round(vol), date: new Date().toISOString() });
+            activeWorkout = null;
+            clearInterval(workoutTimerInterval);
+            document.getElementById('active-workout-view')?.classList.add('hidden');
+            document.getElementById('workout-launcher')?.classList.remove('hidden');
+            saveState();
+            showToast('Workout abgeschlossen! +120 AR-EP & +40 ✦', 'success');
+        }
+
+        function cancelActiveWorkout() {
+            activeWorkout = null;
+            clearInterval(workoutTimerInterval);
+            document.getElementById('active-workout-view')?.classList.add('hidden');
+            document.getElementById('workout-launcher')?.classList.remove('hidden');
+        }
+
+        function openExerciseLibraryModal() {
+            document.getElementById('exercise-library-modal')?.classList.remove('hidden');
+            const list = document.getElementById('ex-lib-list');
+            if (list) {
+                list.innerHTML = EXERCISE_LIBRARY.map(ex => `
+                    <div class="p-3 rounded-2xl bg-cream-100 border border-cream-200">
+                        <div class="text-xs font-extrabold">${ex.name} <span class="text-[10px] text-indigojoy-600">(${ex.muscle})</span></div>
+                        <div class="text-[11px] text-slateink-500 mt-0.5">${ex.tip}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function closeExerciseLibraryModal() {
+            document.getElementById('exercise-library-modal')?.classList.add('hidden');
+        }
+
+        // Ernährung
+        function addQuickFoodEntry() {
+            const name = (document.getElementById('food-quick-name')?.value || '').trim();
+            const kcal = Number(document.getElementById('food-quick-kcal')?.value || 0);
+            const protein = Number(document.getElementById('food-quick-protein')?.value || 0);
+            if (!name || kcal <= 0) return showToast('Name und Kalorien eingeben.', 'warning');
+            appState.foodDiary.unshift({ name, kcal, protein, carbs: 25, fiber: 4, date: new Date().toISOString() });
+            appState.xp += 15;
+            document.getElementById('food-quick-name').value = '';
+            document.getElementById('food-quick-kcal').value = '';
+            document.getElementById('food-quick-protein').value = '';
+            saveState();
+            showToast(`${name} geloggt!`, 'success');
+        }
+
+        function renderNutrition() {
+            const today = new Date().toISOString().slice(0, 10);
+            const items = appState.foodDiary.filter(i => (i.date || '').slice(0, 10) === today);
+            const kcalSum = items.reduce((a, b) => a + Number(b.kcal || 0), 0);
+            const protSum = items.reduce((a, b) => a + Number(b.protein || 0), 0);
+            const carbSum = items.reduce((a, b) => a + Number(b.carbs || 0), 0);
+            const fibSum = items.reduce((a, b) => a + Number(b.fiber || 0), 0);
+
+            document.getElementById('nutri-kcal-consumed').textContent = Math.round(kcalSum);
+            document.getElementById('nutri-protein-val').textContent = `${protSum}g`;
+            document.getElementById('nutri-carbs-val').textContent = `${carbSum}g`;
+            document.getElementById('nutri-fiber-val').textContent = `${fibSum}g`;
+
+            const list = document.getElementById('food-diary-list');
+            if (list) {
+                list.innerHTML = items.map(i => `
+                    <div class="p-3 rounded-2xl bg-white border border-cream-300/80 flex items-center justify-between text-xs">
+                        <span class="font-bold truncate">${escapeHtml(i.name)}</span>
+                        <span class="font-mono font-bold text-slateink-600">${i.kcal} kcal • ${i.protein}g P</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Musik: Spotify, Apple Music & MP3-Upload
+        function switchAudioMode(mode) {
+            document.getElementById('panel-audio-spotify')?.classList.toggle('hidden', mode !== 'spotify');
+            document.getElementById('panel-audio-apple')?.classList.toggle('hidden', mode !== 'apple');
+            document.getElementById('panel-audio-local')?.classList.toggle('hidden', mode !== 'local');
+
+            const active = 'py-2 rounded-xl text-[11px] font-bold bg-white text-slateink-950 shadow-2xs transition';
+            const idle = 'py-2 rounded-xl text-[11px] font-bold text-slateink-500 transition';
+            document.getElementById('btn-mode-spotify').className = mode === 'spotify' ? active : idle;
+            document.getElementById('btn-mode-apple').className = mode === 'apple' ? active : idle;
+            document.getElementById('btn-mode-local').className = mode === 'local' ? active : idle;
+        }
+
+        function loadCustomSpotifyInput() {
+            const raw = (document.getElementById('spotify-url-input')?.value || '').trim();
+            const m = raw.match(/playlist\/([a-zA-Z0-9]+)/);
+            const pid = m ? m[1] : (/^[a-zA-Z0-9]{15,}$/.test(raw) ? raw : null);
+            if (!pid) return showToast('Ungültiger Spotify-Link.', 'warning');
+            document.getElementById('spotify-iframe').src = `https://open.spotify.com/embed/playlist/${encodeURIComponent(pid)}?utm_source=generator`;
+            showToast('Spotify Playlist geladen!', 'success');
+        }
+
+        function loadCustomAppleMusicInput() {
+            const raw = (document.getElementById('apple-music-url-input')?.value || '').trim();
+            if (!raw.includes('music.apple.com')) return showToast('Ungültiger Apple-Music-Link.', 'warning');
+            const src = raw.includes('embed.music.apple.com') ? raw : raw.replace('music.apple.com', 'embed.music.apple.com');
+            document.getElementById('apple-music-iframe').src = src;
+            showToast('Apple Music Playlist geladen!', 'success');
+        }
+
+        function handleAudioUpload(e) {
+            Array.from(e.target.files || []).forEach(f => {
+                playlist.push({ title: f.name.replace(/\.[^/.]+$/, ''), url: URL.createObjectURL(f) });
+            });
+            renderLocalPlaylist();
+            if (playlist.length) playTrackAt(playlist.length - 1);
+        }
+
+        function renderLocalPlaylist() {
+            const el = document.getElementById('mp3-playlist-container');
+            if (!el) return;
+            if (!playlist.length) {
+                el.innerHTML = `<div class="p-3 rounded-2xl bg-cream-100 text-center text-xs text-slateink-400">Noch keine MP3-Dateien hochgeladen.</div>`;
+                return;
+            }
+            el.innerHTML = playlist.map((t, i) => `
+                <button type="button" onclick="playTrackAt(${i})" class="w-full p-2.5 rounded-2xl border text-left flex items-center justify-between text-xs ${i === currentTrackIndex ? 'bg-sage-50 border-sage-500 font-extrabold' : 'bg-cream-100 border-cream-200'}">
+                    <span class="truncate">${escapeHtml(t.title)}</span>
+                    <span>${i === currentTrackIndex && isPlayingAudio ? 'Läuft' : 'Play'}</span>
+                </button>
+            `).join('');
+        }
+
+        function playTrackAt(idx) {
+            if (!playlist.length) return;
+            currentTrackIndex = ((idx % playlist.length) + playlist.length) % playlist.length;
+            const t = playlist[currentTrackIndex];
+            audioEl.src = t.url;
+            audioEl.play().catch(() => {});
+            isPlayingAudio = true;
+            document.getElementById('player-track-title').textContent = t.title;
+            document.getElementById('player-track-subtitle').textContent = 'Lokale MP3-Datei';
+            renderLocalPlaylist();
+        }
+
+        function togglePlayAudio() {
+            if (!playlist.length) return showToast('Lade zuerst eine MP3-Datei hoch.', 'info');
+            if (isPlayingAudio) {
+                audioEl.pause();
+                isPlayingAudio = false;
+            } else {
+                playTrackAt(currentTrackIndex < 0 ? 0 : currentTrackIndex);
+            }
+            renderLocalPlaylist();
+        }
+
+        // Flappy Dumbbell (kleinere, präzisere Sprünge: vy = -3.6, g = 0.19)
+        function openFlappyGameModal() {
+            document.getElementById('flappy-game-modal')?.classList.remove('hidden');
+            resetFlappyGame();
+        }
+
+        function closeFlappyGameModal() {
+            document.getElementById('flappy-game-modal')?.classList.add('hidden');
+            cancelAnimationFrame(flappyAnimId);
+        }
+
+        function resetFlappyGame() {
+            cancelAnimationFrame(flappyAnimId);
+            flappyState = { mode: 'ready', score: 0, birdY: 140, birdVy: 0, pipes: [], frame: 0 };
+            document.getElementById('flappy-score').textContent = '0';
+            document.getElementById('flappy-best').textContent = appState.flappyHighScore || 0;
+            document.getElementById('flappy-overlay-msg')?.classList.remove('hidden');
+            drawFlappy();
+        }
+
+        function flapDumbbell() {
+            if (flappyState.mode === 'ready') {
+                flappyState.mode = 'playing';
+                flappyState.birdVy = -3.6;
+                document.getElementById('flappy-overlay-msg')?.classList.add('hidden');
+                loopFlappy();
+            } else if (flappyState.mode === 'playing') {
+                flappyState.birdVy = -3.6;
+            } else {
+                resetFlappyGame();
+            }
+        }
+
+        function loopFlappy() {
+            if (flappyState.mode !== 'playing') return;
+            const canvas = document.getElementById('flappy-canvas');
+            flappyState.frame++;
+            flappyState.birdVy = Math.min(5.0, flappyState.birdVy + 0.19);
+            flappyState.birdY += flappyState.birdVy;
+
+            if (flappyState.frame % 105 === 0) {
+                const gapY = 65 + Math.random() * 130;
+                flappyState.pipes.push({ x: canvas.width + 10, gapY, gapH: 102, passed: false });
+            }
+
+            flappyState.pipes.forEach(p => {
+                p.x -= 2.1;
+                if (!p.passed && p.x < 55) {
+                    p.passed = true;
+                    flappyState.score++;
+                    document.getElementById('flappy-score').textContent = flappyState.score;
+                    if (flappyState.score > (appState.flappyHighScore || 0)) {
+                        appState.flappyHighScore = flappyState.score;
+                        document.getElementById('flappy-best').textContent = flappyState.score;
+                    }
+                }
+                const hitX = p.x < 72 && p.x + 34 > 44;
+                const hitY = flappyState.birdY < p.gapY - p.gapH / 2 || flappyState.birdY > p.gapY + p.gapH / 2;
+                if (hitX && hitY) endFlappy();
+            });
+
+            if (flappyState.birdY < 10 || flappyState.birdY > canvas.height - 10) endFlappy();
+            drawFlappy();
+            if (flappyState.mode === 'playing') flappyAnimId = requestAnimationFrame(loopFlappy);
+        }
+
+        function endFlappy() {
+            flappyState.mode = 'gameover';
+            saveState();
+            const msg = document.getElementById('flappy-overlay-msg');
+            if (msg) {
+                msg.innerHTML = `<div class="font-display text-sm font-extrabold">Runde beendet!</div><div class="text-xs mt-1">Tippe für Neustart</div>`;
+                msg.classList.remove('hidden');
+            }
+        }
+
+        function drawFlappy() {
+            const canvas = document.getElementById('flappy-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Hindernisse (Hantelscheiben)
+            ctx.fillStyle = '#1C2024';
+            flappyState.pipes.forEach(p => {
+                const topH = Math.max(0, p.gapY - p.gapH / 2);
+                const botY = p.gapY + p.gapH / 2;
+                ctx.fillRect(p.x, 0, 34, topH);
+                ctx.fillRect(p.x, botY, 34, canvas.height - botY);
+            });
+
+            // Kurzhantel
+            const x = 58, y = flappyState.birdY;
+            ctx.fillStyle = '#F4A261';
+            ctx.fillRect(x - 14, y - 3, 28, 6);
+            ctx.fillStyle = '#E85D3F';
+            ctx.fillRect(x - 16, y - 9, 5, 18);
+            ctx.fillRect(x + 11, y - 9, 5, 18);
+        }
+
+        function updateAllUI() {
+            const lvl = Math.floor((appState.xp || 0) / 500) + 1;
+            const xpInLvl = (appState.xp || 0) % 500;
+            const rank = lvl >= 6 ? 'Titan' : lvl >= 3 ? 'Athlet' : 'Reisender';
+
+            document.getElementById('header-level-label').textContent = `AR ${lvl} • ${rank}`;
+            document.getElementById('home-ar-badge').textContent = lvl;
+            document.getElementById('primogems-count').textContent = appState.primogems;
+            document.getElementById('header-streak-count').textContent = appState.streak;
+            document.getElementById('home-flappy-best').textContent = appState.flappyHighScore;
+
+            const doneWeek = Math.min(appState.weeklyGoal, appState.history.length);
+            document.getElementById('weekly-done').textContent = doneWeek;
+            document.getElementById('weekly-target').textContent = appState.weeklyGoal;
+            const pct = Math.min(100, Math.round((doneWeek / Math.max(1, appState.weeklyGoal)) * 100));
+            document.getElementById('weekly-percent').textContent = `${pct}%`;
+            document.getElementById('weekly-progress-bar').style.width = `${pct}%`;
+
+            document.getElementById('rewards-rank-title').textContent = `Abenteuer-Rang ${lvl} • ${rank}`;
+            document.getElementById('rewards-xp-current').textContent = xpInLvl;
+            document.getElementById('rewards-xp-bar').style.width = `${Math.round((xpInLvl / 500) * 100)}%`;
+            document.getElementById('stat-workouts').textContent = appState.totalWorkouts;
+            document.getElementById('stat-volume').textContent = `${appState.totalVolume} kg`;
+            document.getElementById('stat-gems').textContent = `${appState.primogems} ✦`;
+
+            renderQuests();
+            renderWorkoutTemplates();
+            renderNutrition();
+            renderLocalPlaylist();
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        }
+
+        function escapeHtml(s) {
+            return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Space' && !document.getElementById('flappy-game-modal')?.classList.contains('hidden')) {
+                e.preventDefault();
+                flapDumbbell();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupMobileAppManifestAndIcon();
+            appState = loadState();
+            document.documentElement.classList.toggle('dark-mode', Boolean(appState.darkMode));
+            updateAllUI();
+        });
+    </script>
+</body>
+</html>
